@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>바늘구멍 상 실험실</title>
+<meta name="description" content="바늘구멍(카메라 옵스큐라) 원리를 직접 조작해 보는 실험 페이지. 광원, 구멍 모양과 크기, 종이와 벽 사이 거리를 바꾸면 벽에 맺히는 빛 조각이 실제 크기로 계산되어 나타납니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e0e10;--panel:#17171a;--ink:#f1ede4;--mute:#a8a39a;--line:#2c2b2f;--amber:#f2b544;--amber-ink:#1a1206}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 48px}
+button{font:inherit;font-size:14px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
+button.on{background:var(--amber);color:var(--amber-ink);border-color:var(--amber)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+input[type=range]{accent-color:var(--amber);flex:1;min-width:140px;height:32px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+h1{font-size:clamp(30px,6vw,48px);line-height:1.08;margin:8px 0 10px;font-weight:700;letter-spacing:-0.01em}
+.lead{color:var(--mute);max-width:68ch;margin:0 0 20px}
+.lead b{color:var(--amber);font-weight:500}
+</style>
+<h1>구멍이 작으면 해 모양,<br>크면 구멍 모양</h1>
+<p class="lead">구멍 안의 모든 점이 광원의 상을 하나씩 벽에 찍고, 그 상들이 겹친 것이 벽의 빛 조각입니다. <b>대상의 상과 구멍 중 더 큰 쪽의 모양</b>이 보입니다. 종이를 옮기고 구멍을 바꿔 가며 확인해 보세요.</p>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}
+.ctrl{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:16px}
+.row{display:flex;align-items:center;gap:8px 10px;margin:8px 0;flex-wrap:wrap;color:var(--mute);font-size:14px}
+.lab{width:72px;flex:none}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.val{min-width:64px;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+#v3{width:100%;height:clamp(300px,52vw,520px);touch-action:none;background:#08080a;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.cap{font-size:13px;color:var(--mute);margin:8px 0 0}
+.side{display:flex;flex-direction:column;gap:12px}
+#fv{width:100%;max-width:360px;aspect-ratio:1;display:block;border-radius:8px}
+#ro{font-size:14px;color:var(--mute);line-height:1.7}
+#ro .k{color:var(--ink)}
+#ro .v{color:var(--amber);font-weight:500}
+</style>
+<div class="ctrl">
+<div class="row"><span class="lab">광원</span><span class="seg" id="srcSeg"><button data-v="sun" class="on">해</button><button data-v="lantern">랜턴</button><button data-v="land">풍경</button></span></div>
+<div class="row"><span class="lab">구멍 모양</span><span class="seg" id="shpSeg"><button data-v="tri" class="on">세모</button><button data-v="sq">네모</button><button data-v="ci">동그라미</button></span></div>
+<div class="row"><span class="lab">구멍 크기</span><input type="range" id="hs" min="0" max="2" step="0.01" value="0.48" aria-label="구멍 크기"><span class="val" id="hv"></span></div>
+<div class="row"><span class="lab">종이~벽</span><input type="range" id="ds" min="-1.3" max="0.7" step="0.01" value="0" aria-label="종이와 벽 사이 거리"><span class="val" id="dv"></span></div>
+<div class="row"><span class="lab">시점</span><span class="seg" id="viewSeg"><button data-v="obl" class="on">방 전체</button><button data-v="paper">종이 가까이</button><button data-v="wall">벽 가까이</button><button data-v="top">위에서</button></span></div>
+</div>
+<div class="grid">
+<section>
+<div id="v3"></div>
+<p class="cap">종이(A4), 구멍, 벽(한 변 2.4 m), 벽의 빛 조각은 실제 크기입니다. 해와 풍경만 실제보다 가깝게 그렸습니다. 끌면 돌아가고, 두 손가락으로 벌리거나 마우스 휠을 굴리면 다가갑니다.</p>
+</section>
+<section class="side">
+<div class="row" style="margin:0"><span class="lab">벽 정면</span><span class="seg" id="zoomSeg"><button data-v="1" class="on">1×</button><button data-v="2">2×</button><button data-v="3">3×</button><button data-v="5">5×</button><button data-v="10">10×</button><button data-v="20">20×</button></span></div>
+<canvas id="fv"></canvas>
+<div id="ro"></div>
+</section>
+</div>
+
+<style>
+.how{margin-top:36px;border-top:1px solid var(--line);padding-top:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
+.how h2{font-size:17px;margin:0 0 6px;font-weight:500;color:var(--amber)}
+.how p{margin:0;color:var(--mute);font-size:15px}
+</style>
+<div class="how">
+<div><h2>대상의 상 크기</h2><p>광원 지름 × (종이~벽 거리 ÷ 광원~종이 거리). 해는 종이~벽 거리의 약 0.93%입니다. 1 m면 약 9.3 mm.</p></div>
+<div><h2>벽의 빛 조각</h2><p>구멍 모양 전체에 대상의 상을 빈틈없이 겹쳐 찍은 모양입니다. 대상의 상이 구멍보다 크면 대상 모양, 작으면 구멍 모양이 됩니다.</p></div>
+<div><h2>밝기</h2><p>그림은 보기 좋게 밝기를 자동으로 맞춥니다. 실제로는 구멍이 작을수록 벽의 상이 어둡습니다.</p></div>
+</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const dpr=window.devicePixelRatio||1;
+const S={sun:{L:1.496e11,W:1.392e9,name:'해',vr:0.25,far:true},lantern:{L:2,W:0.3,name:'랜턴',vr:0.15,far:false},land:{L:30,W:24,name:'풍경',vr:0.6,far:true}};
+function bmp(fn){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,64,64);fn(g);const d=g.getImageData(0,0,64,64).data;let m=[0,0,0];for(let k=0;k<4096;k++){m[0]+=d[k*4];m[1]+=d[k*4+1];m[2]+=d[k*4+2];}m=m.map(v=>v/4096);return {c:c,d:d,m:m};}
+S.sun.b=bmp(g=>{g.fillStyle='#FFE9A8';g.beginPath();g.arc(32,32,31.5,0,7);g.fill();});
+S.lantern.b=bmp(g=>{g.strokeStyle='#7A5A2A';g.lineWidth=2.5;g.beginPath();g.arc(32,9,6,Math.PI,0);g.stroke();g.fillStyle='#6B4A1F';g.beginPath();g.moveTo(24,15);g.lineTo(40,15);g.lineTo(46,21);g.lineTo(18,21);g.closePath();g.fill();g.fillStyle='#F2B544';g.fillRect(21,21,22,29);g.fillStyle='#FFD27A';g.fillRect(24,23,16,25);g.fillStyle='#FFF4C2';g.beginPath();g.moveTo(32,27);g.quadraticCurveTo(38,37,32,43);g.quadraticCurveTo(26,37,32,27);g.fill();g.fillStyle='#6B4A1F';g.fillRect(20,21,3,29);g.fillRect(41,21,3,29);g.fillRect(17,50,30,6);});
+S.land.b=bmp(g=>{g.fillStyle='#5DA9E9';g.fillRect(0,0,64,34);g.fillStyle='#4C9A2A';g.fillRect(0,34,64,30);g.fillStyle='#D9534F';g.fillRect(8,26,16,14);g.fillStyle='#8E2C2A';g.beginPath();g.moveTo(5,27);g.lineTo(16,15);g.lineTo(27,27);g.fill();g.fillStyle='#7A4B24';g.fillRect(45,28,4,10);g.fillStyle='#2E7D32';g.beginPath();g.arc(47,23,8,0,7);g.fill();g.fillStyle='#FFE066';g.beginPath();g.arc(55,8,5,0,7);g.fill();});
+const st={src:'sun',shp:'tri',a:Math.pow(10,0.48)/1000,d:1,view:'obl',zoom:1};
+const DMAX=Math.pow(10,0.7);
+const N=128,M=256;const wc=document.createElement('canvas');wc.width=wc.height=N;const wctx=wc.getContext('2d');
+const rc=document.createElement('canvas');rc.width=rc.height=M;const rctx=rc.getContext('2d',{willReadFrequently:true});
+function fft1(re,im,inv){const n=re.length;for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}}for(let len=2;len<=n;len<<=1){const ang=2*Math.PI/len*(inv?1:-1);const wr=Math.cos(ang),wi=Math.sin(ang);const h=len>>1;for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<h;k++){const a=i+k,b=a+h;const tr=re[b]*cr-im[b]*ci,ti=re[b]*ci+im[b]*cr;re[b]=re[a]-tr;im[b]=im[a]-ti;re[a]+=tr;im[a]+=ti;const nc=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=nc;}}}}
+const tr=new Float64Array(M),ti=new Float64Array(M);
+function fft2(re,im,inv){for(let y=0;y<M;y++){const o=y*M;for(let x=0;x<M;x++){tr[x]=re[o+x];ti[x]=im[o+x];}fft1(tr,ti,inv);for(let x=0;x<M;x++){re[o+x]=tr[x];im[o+x]=ti[x];}}for(let x=0;x<M;x++){for(let y=0;y<M;y++){tr[y]=re[y*M+x];ti[y]=im[y*M+x];}fft1(tr,ti,inv);for(let y=0;y<M;y++){re[y*M+x]=tr[y];im[y*M+x]=ti[y];}}}
+function holePath(g,sp){g.beginPath();if(st.shp==='tri'){g.moveTo(0,0.577*sp);g.lineTo(-0.5*sp,-0.289*sp);g.lineTo(0.5*sp,-0.289*sp);g.closePath();}else if(st.shp==='sq'){g.rect(-sp/2,-sp/2,sp,sp);}else{g.arc(0,0,sp/2,0,Math.PI*2);}}
+function extOf(d){const s=S[st.src];return 0.6*st.a*(s.L+d)/s.L+s.W/2*d/s.L;}
+let HALF=0.01;
+function compute(){const s=S[st.src],L=s.L,d=st.d,a=st.a,W=s.W,k1=(L+d)/L,k2=d/L;
+const half=Math.min(1.15*extOf(d),1.2);const pix=2*half/N;const c=M/2;
+const Ar=new Float64Array(M*M),Ai=new Float64Array(M*M);
+if(a*k1/pix<1.5){Ar[c*M+c]=1;}else{rctx.setTransform(1,0,0,1,0,0);rctx.fillStyle='#000';rctx.fillRect(0,0,M,M);const sc=k1/pix;rctx.setTransform(sc,0,0,-sc,c,c);rctx.fillStyle='#fff';holePath(rctx,a);rctx.fill();const dd=rctx.getImageData(0,0,M,M).data;for(let k=0;k<M*M;k++)Ar[k]=dd[k*4]/255;}
+const B=[new Float64Array(M*M),new Float64Array(M*M),new Float64Array(M*M)];
+const spx=W*k2/pix;
+if(spx<1.5){for(let ch=0;ch<3;ch++)B[ch][c*M+c]=s.b.m[ch];}else{rctx.setTransform(1,0,0,1,0,0);rctx.fillStyle='#000';rctx.fillRect(0,0,M,M);const sc=spx/64;rctx.imageSmoothingEnabled=true;rctx.imageSmoothingQuality='high';rctx.setTransform(sc,0,0,-sc,c-32*sc,c+32*sc);rctx.drawImage(s.b.c,0,0);const dd=rctx.getImageData(0,0,M,M).data;for(let k=0;k<M*M;k++){B[0][k]=dd[k*4];B[1][k]=dd[k*4+1];B[2][k]=dd[k*4+2];}}
+fft2(Ar,Ai,false);
+const out=[];for(let ch=0;ch<3;ch++){const re=B[ch],im=new Float64Array(M*M);fft2(re,im,false);for(let k=0;k<M*M;k++){const r=re[k]*Ar[k]-im[k]*Ai[k],i=re[k]*Ai[k]+im[k]*Ar[k];re[k]=r;im[k]=i;}fft2(re,im,true);out.push(re);}
+let mx=1e-12;const img=wctx.createImageData(N,N);const vals=new Float64Array(N*N*3);
+for(let j=0;j<N;j++){const yy=((j-N/2)+M)%M;for(let i=0;i<N;i++){const xx=((i-N/2)+M)%M;const k=yy*M+xx;for(let ch=0;ch<3;ch++){const v=Math.max(0,out[ch][k]);vals[(j*N+i)*3+ch]=v;if(v>mx)mx=v;}}}
+for(let k=0;k<N*N;k++){img.data[k*4]=vals[k*3]*255/mx;img.data[k*4+1]=vals[k*3+1]*255/mx;img.data[k*4+2]=vals[k*3+2]*255/mx;img.data[k*4+3]=255;}
+wctx.putImageData(img,0,0);return half;}
+function fmt(m){if(m<0.01)return (m*1000).toFixed(m<0.001?2:1)+' mm';if(m<1)return (m*100).toFixed(1)+' cm';return m.toFixed(2)+' m';}
+const fv=document.getElementById('fv'),fctx=fv.getContext('2d');let FW=300;
+function sizeFront(){FW=Math.round(fv.clientWidth||300);fv.width=FW*dpr;fv.height=FW*dpr;}
+const box=document.getElementById('v3');
+const ren=new THREE.WebGLRenderer({antialias:true,alpha:true,logarithmicDepthBuffer:true});ren.setPixelRatio(dpr);box.appendChild(ren.domElement);
+const scene=new THREE.Scene();const cam=new THREE.PerspectiveCamera(38,1,0.0005,300);
+function sizeRen(){const w=box.clientWidth||340,h=box.clientHeight||300;ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();}
+const ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enablePan=false;ctl.minDistance=0.005;ctl.maxDistance=40;
+function render(){ren.render(scene,cam);}
+ctl.addEventListener('change',render);
+const WALL=2.4;
+const wall=new THREE.Mesh(new THREE.PlaneGeometry(WALL,WALL),new THREE.MeshBasicMaterial({color:0x000000,side:THREE.DoubleSide}));wall.rotation.y=-Math.PI/2;scene.add(wall);
+const edgeMat=new THREE.LineBasicMaterial({color:0x878787});
+const wEdge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(WALL,WALL)),edgeMat);wEdge.rotation.y=-Math.PI/2;wEdge.position.x=-0.0005;scene.add(wEdge);
+const wtex=new THREE.CanvasTexture(wc);wtex.magFilter=THREE.LinearFilter;wtex.minFilter=THREE.LinearFilter;
+const patch=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:wtex,side:THREE.DoubleSide}));patch.rotation.y=-Math.PI/2;patch.position.x=-0.0003;scene.add(patch);
+function label(t){const c=document.createElement('canvas');c.width=420;c.height=64;const g=c.getContext('2d');g.fillStyle='#a8a39a';g.font='30px "Noto Sans KR", sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,210,32);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false,sizeAttenuation:false}));sp.scale.set(0.3,0.046,1);scene.add(sp);return sp;}
+let lSrc=null;const lPap=label('A4 종이'),lWall=label('벽');lWall.position.set(0,-WALL/2-0.15,0);
+let srcObj=null,paper=null,pEdge=null,XS=-6.5;
+function buildSrc(){if(srcObj)scene.remove(srcObj);if(lSrc)scene.remove(lSrc);const s=S[st.src];if(st.src==='sun'){srcObj=new THREE.Mesh(new THREE.CircleGeometry(s.vr,48),new THREE.MeshBasicMaterial({color:0xF5C542,side:THREE.DoubleSide}));}else{const t=new THREE.CanvasTexture(s.b.c);srcObj=new THREE.Mesh(new THREE.PlaneGeometry(s.vr*2,s.vr*2),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}));}srcObj.rotation.y=Math.PI/2;scene.add(srcObj);lSrc=label(s.far?s.name+' (실제로는 훨씬 멀리)':s.name+' (실제 위치)');}
+function buildPaper(){if(paper)scene.remove(paper);if(pEdge)scene.remove(pEdge);const w=0.105,h=0.1485;const sh=new THREE.Shape();sh.moveTo(-w,-h);sh.lineTo(w,-h);sh.lineTo(w,h);sh.lineTo(-w,h);sh.lineTo(-w,-h);const sp=st.a;const p=new THREE.Path();if(st.shp==='tri'){p.moveTo(0,0.577*sp);p.lineTo(-0.5*sp,-0.289*sp);p.lineTo(0.5*sp,-0.289*sp);p.lineTo(0,0.577*sp);}else if(st.shp==='sq'){p.moveTo(-sp/2,-sp/2);p.lineTo(-sp/2,sp/2);p.lineTo(sp/2,sp/2);p.lineTo(sp/2,-sp/2);p.lineTo(-sp/2,-sp/2);}else{p.absarc(0,0,sp/2,0,Math.PI*2,true);}sh.holes.push(p);paper=new THREE.Mesh(new THREE.ShapeGeometry(sh,48),new THREE.MeshBasicMaterial({color:0xF3F0E8,side:THREE.DoubleSide}));paper.rotation.y=Math.PI/2;scene.add(paper);pEdge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(2*w,2*h)),edgeMat);pEdge.rotation.y=Math.PI/2;scene.add(pEdge);}
+const rayMat=new THREE.LineBasicMaterial({color:0xF2B544});
+const rays=[0,1].map(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(9),3));const l=new THREE.Line(g,rayMat);scene.add(l);return l;});
+function place(half){const s=S[st.src];const d=st.d;XS=s.far?-6.5:-(d+s.L);srcObj.position.x=XS;lSrc.position.set(XS,-s.vr-0.15,0);paper.position.x=-d;pEdge.position.x=-d;lPap.position.set(-d,-0.2,0);patch.scale.set(2*half,2*half,1);
+let land=(s.W/2)*(d/s.L);if(land>WALL/2)land=WALL/2;[[s.vr,-land],[-s.vr,land]].forEach((p,i)=>{const a=rays[i].geometry.attributes.position.array;a.set([XS,p[0],0,-d,0,0,-0.0002,p[1],0]);rays[i].geometry.attributes.position.needsUpdate=true;});}
+function setView(){const d=st.d;if(st.view==='obl'){cam.position.set(-1.2,3.4,8.6);ctl.target.set(-3.4,0,0);}else if(st.view==='top'){cam.position.set(-3.4,12,0.01);ctl.target.set(-3.4,0,0);}else if(st.view==='paper'){const r=Math.max(0.05,18*st.a);cam.position.set(-d-0.7*r,0.3*r,0.65*r);ctl.target.set(-d,0,0);}else{const r=Math.max(0.03,5*HALF);cam.position.set(-Math.min(0.8*r,d*0.9+0.01),0.25*r,0.6*r);ctl.target.set(0,0,0);}ctl.update();render();}
+function drawFront(){const half=HALF;const frameHalf=Math.min(1.2,1.15*extOf(DMAX));fctx.setTransform(dpr,0,0,dpr,0,0);fctx.fillStyle='#000';fctx.fillRect(0,0,FW,FW);const sz=FW*half/frameHalf*st.zoom;fctx.imageSmoothingEnabled=true;fctx.drawImage(wc,(FW-sz)/2,(FW-sz)/2,sz,sz);fctx.strokeStyle='#2c2b2f';fctx.lineWidth=1;fctx.strokeRect(0.5,0.5,FW-1,FW-1);
+const s=S[st.src];const b=s.W*st.d/s.L;const r=b/st.a;let ver;if(r>=3)ver='대상의 상이 구멍의 '+r.toFixed(1)+'배 → '+s.name+' 모양이 보임';else if(r<=1/3)ver='구멍이 대상의 상의 '+(1/r).toFixed(1)+'배 → 구멍 모양이 보임';else ver='크기가 비슷해 두 모양이 섞임';
+const pt=st.a*(s.L+st.d)/s.L+b;
+document.getElementById('ro').innerHTML='<div class="k">벽 정면 ('+st.zoom+'× 확대, 배율 고정)</div><div>구멍 크기: '+fmt(st.a)+'</div><div>대상의 상 크기: '+fmt(b)+'</div><div>벽의 빛 조각 크기: 약 '+fmt(pt)+'</div><div class="v">'+ver+'</div><div>그림 한 변: '+fmt(2*frameHalf/st.zoom)+' (종이를 옮겨도 고정)</div>';}
+function update(){const half=compute();HALF=half;wtex.needsUpdate=true;buildPaper();place(half);if(st.view==='paper'||st.view==='wall')setView();else render();drawFront();
+document.getElementById('hv').textContent=fmt(st.a);document.getElementById('dv').textContent=fmt(st.d);}
+let pend=false;function upd(){if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;update();});}
+function seg(id,fn){const el=document.getElementById(id);el.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{el.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');fn(b.dataset.v);}));}
+seg('srcSeg',v=>{st.src=v;buildSrc();upd();});
+seg('shpSeg',v=>{st.shp=v;upd();});
+seg('viewSeg',v=>{st.view=v;setView();});
+seg('zoomSeg',v=>{st.zoom=+v;drawFront();});
+document.getElementById('hs').addEventListener('input',e=>{st.a=Math.pow(10,+e.target.value)/1000;upd();});
+document.getElementById('ds').addEventListener('input',e=>{st.d=Math.pow(10,+e.target.value);upd();});
+const ro=new ResizeObserver(()=>{sizeRen();sizeFront();render();drawFront();});ro.observe(box);ro.observe(fv);
+sizeRen();sizeFront();buildSrc();update();setView();
+}
+</script>
+</body>
+</html>

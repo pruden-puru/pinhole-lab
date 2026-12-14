@@ -55,7 +55,7 @@ h1{font-size:clamp(30px,6vw,48px);line-height:1.08;margin:8px 0 10px;font-weight
 <div class="grid">
 <section>
 <div id="v3"></div>
-<p class="cap">종이(A4), 구멍, 벽(한 변 2.4 m), 벽의 빛 조각은 실제 크기입니다. 해와 풍경은 실제보다 가깝게 그렸지만, 구멍에서 본 크기(각도)는 실제와 같게 맞춰서 빛줄기가 구멍을 지나도 꺾이지 않고 곧게 이어집니다. 해는 그 각도로 그리면 너무 작아서, 위치를 알 수 있게 노란 점을 겹쳐 표시했습니다. 끌면 돌아가고, 두 손가락으로 벌리거나 마우스 휠을 굴리면 다가갑니다.</p>
+<p class="cap">종이(A4), 구멍, 벽(한 변 2.4 m), 벽의 빛 조각은 실제 크기입니다. 해와 풍경은 실제보다 가깝게 그렸지만, 구멍에서 본 크기(각도)는 실제와 같게 맞춰서 빛줄기가 구멍을 지나도 꺾이지 않고 곧게 이어집니다. 해는 그 각도로 그리면 너무 작아서, 위치를 알 수 있게 노란 점을 겹쳐 표시했습니다. 풍경은 하늘과 땅이 사방으로 끝없이 이어진다고 보고 계산합니다. 끌면 돌아가고, 두 손가락으로 벌리거나 마우스 휠을 굴리면 다가갑니다.</p>
 </section>
 <section class="side">
 <div class="row" style="margin:0"><span class="lab">벽 정면</span><span class="seg" id="zoomSeg"><button data-v="1" class="on">1×</button><button data-v="2">2×</button><button data-v="3">3×</button><button data-v="5">5×</button><button data-v="10">10×</button><button data-v="20">20×</button></span></div>
@@ -88,6 +88,7 @@ S.land.b=bmp(g=>{g.fillStyle='#5DA9E9';g.fillRect(0,0,64,34);g.fillStyle='#4C9A2
 const st={src:'sun',shp:'tri',a:Math.pow(10,0.48)/1000,d:1,view:'obl',zoom:1};
 const DMAX=Math.pow(10,0.7);
 const N=128,M=256;const wc=document.createElement('canvas');wc.width=wc.height=N;const wctx=wc.getContext('2d');
+const wc2=document.createElement('canvas');wc2.width=wc2.height=N;const wctx2=wc2.getContext('2d');
 const rc=document.createElement('canvas');rc.width=rc.height=M;const rctx=rc.getContext('2d',{willReadFrequently:true});
 function fft1(re,im,inv){const n=re.length;for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}}for(let len=2;len<=n;len<<=1){const ang=2*Math.PI/len*(inv?1:-1);const wr=Math.cos(ang),wi=Math.sin(ang);const h=len>>1;for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<h;k++){const a=i+k,b=a+h;const tr=re[b]*cr-im[b]*ci,ti=re[b]*ci+im[b]*cr;re[b]=re[a]-tr;im[b]=im[a]-ti;re[a]+=tr;im[a]+=ti;const nc=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=nc;}}}}
 const tr=new Float64Array(M),ti=new Float64Array(M);
@@ -95,19 +96,19 @@ function fft2(re,im,inv){for(let y=0;y<M;y++){const o=y*M;for(let x=0;x<M;x++){t
 function holePath(g,sp){g.beginPath();if(st.shp==='tri'){g.moveTo(0,0.577*sp);g.lineTo(-0.5*sp,-0.289*sp);g.lineTo(0.5*sp,-0.289*sp);g.closePath();}else if(st.shp==='sq'){g.rect(-sp/2,-sp/2,sp,sp);}else{g.arc(0,0,sp/2,0,Math.PI*2);}}
 function extOf(d){const s=S[st.src];return 0.6*st.a*(s.L+d)/s.L+s.W/2*d/s.L;}
 let HALF=0.01;
-function compute(){const s=S[st.src],L=s.L,d=st.d,a=st.a,W=s.W,k1=(L+d)/L,k2=d/L;
-const half=Math.min(1.15*extOf(d),1.2);const pix=2*half/N;const c=M/2;
+function compute(half,tctx){const s=S[st.src],L=s.L,d=st.d,a=st.a,W=s.W,k1=(L+d)/L,k2=d/L;
+const pix=2*half/N;const c=M/2;const land=st.src==='land';
 const Ar=new Float64Array(M*M),Ai=new Float64Array(M*M);
 if(a*k1/pix<1.5){Ar[c*M+c]=1;}else{rctx.setTransform(1,0,0,1,0,0);rctx.fillStyle='#000';rctx.fillRect(0,0,M,M);const sc=k1/pix;rctx.setTransform(sc,0,0,-sc,c,c);rctx.fillStyle='#fff';holePath(rctx,a);rctx.fill();const dd=rctx.getImageData(0,0,M,M).data;for(let k=0;k<M*M;k++)Ar[k]=dd[k*4]/255;}
 const B=[new Float64Array(M*M),new Float64Array(M*M),new Float64Array(M*M)];
 const spx=W*k2/pix;
-if(spx<1.5){for(let ch=0;ch<3;ch++)B[ch][c*M+c]=s.b.m[ch];}else{rctx.setTransform(1,0,0,1,0,0);rctx.fillStyle='#000';rctx.fillRect(0,0,M,M);const sc=spx/64;rctx.imageSmoothingEnabled=true;rctx.imageSmoothingQuality='high';rctx.setTransform(sc,0,0,-sc,c-32*sc,c+32*sc);rctx.drawImage(s.b.c,0,0);const dd=rctx.getImageData(0,0,M,M).data;for(let k=0;k<M*M;k++){B[0][k]=dd[k*4];B[1][k]=dd[k*4+1];B[2][k]=dd[k*4+2];}}
+if(!land&&spx<1.5){for(let ch=0;ch<3;ch++)B[ch][c*M+c]=s.b.m[ch];}else{rctx.setTransform(1,0,0,1,0,0);rctx.fillStyle='#000';rctx.fillRect(0,0,M,M);const sc=spx/64;if(land){const hy=Math.min(M,Math.max(0,c-2*sc));rctx.fillStyle='#4C9A2A';rctx.fillRect(0,0,M,hy);rctx.fillStyle='#5DA9E9';rctx.fillRect(0,hy,M,M-hy);}if(spx>=1.5){rctx.imageSmoothingEnabled=true;rctx.imageSmoothingQuality='high';rctx.setTransform(sc,0,0,-sc,c-32*sc,c+32*sc);rctx.drawImage(s.b.c,0,0);}const dd=rctx.getImageData(0,0,M,M).data;for(let k=0;k<M*M;k++){B[0][k]=dd[k*4];B[1][k]=dd[k*4+1];B[2][k]=dd[k*4+2];}}
 fft2(Ar,Ai,false);
 const out=[];for(let ch=0;ch<3;ch++){const re=B[ch],im=new Float64Array(M*M);fft2(re,im,false);for(let k=0;k<M*M;k++){const r=re[k]*Ar[k]-im[k]*Ai[k],i=re[k]*Ai[k]+im[k]*Ar[k];re[k]=r;im[k]=i;}fft2(re,im,true);out.push(re);}
-let mx=1e-12;const img=wctx.createImageData(N,N);const vals=new Float64Array(N*N*3);
+let mx=1e-12;const img=tctx.createImageData(N,N);const vals=new Float64Array(N*N*3);
 for(let j=0;j<N;j++){const yy=((j-N/2)+M)%M;for(let i=0;i<N;i++){const xx=((i-N/2)+M)%M;const k=yy*M+xx;for(let ch=0;ch<3;ch++){const v=Math.max(0,out[ch][k]);vals[(j*N+i)*3+ch]=v;if(v>mx)mx=v;}}}
 for(let k=0;k<N*N;k++){img.data[k*4]=vals[k*3]*255/mx;img.data[k*4+1]=vals[k*3+1]*255/mx;img.data[k*4+2]=vals[k*3+2]*255/mx;img.data[k*4+3]=255;}
-wctx.putImageData(img,0,0);return half;}
+tctx.putImageData(img,0,0);return half;}
 function fmt(m){if(m<0.01)return (m*1000).toFixed(m<0.001?2:1)+' mm';if(m<1)return (m*100).toFixed(1)+' cm';return m.toFixed(2)+' m';}
 const fv=document.getElementById('fv'),fctx=fv.getContext('2d');let FW=300;
 function sizeFront(){FW=Math.round(fv.clientWidth||300);fv.width=FW*dpr;fv.height=FW*dpr;}
@@ -123,6 +124,8 @@ const wall=new THREE.Mesh(new THREE.PlaneGeometry(WALL,WALL),new THREE.MeshBasic
 const edgeMat=new THREE.LineBasicMaterial({color:0x878787});
 const wEdge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(WALL,WALL)),edgeMat);wEdge.rotation.y=-Math.PI/2;wEdge.position.x=-0.0005;scene.add(wEdge);
 const wtex=new THREE.CanvasTexture(wc);wtex.magFilter=THREE.LinearFilter;wtex.minFilter=THREE.LinearFilter;
+const wtex2=new THREE.CanvasTexture(wc2);wtex2.magFilter=THREE.LinearFilter;wtex2.minFilter=THREE.LinearFilter;
+const full=new THREE.Mesh(new THREE.PlaneGeometry(WALL,WALL),new THREE.MeshBasicMaterial({map:wtex2,side:THREE.DoubleSide}));full.rotation.y=-Math.PI/2;full.position.x=-0.0002;full.visible=false;scene.add(full);
 const patch=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:wtex,side:THREE.DoubleSide}));patch.rotation.y=-Math.PI/2;patch.position.x=-0.0003;scene.add(patch);
 function label(t){const c=document.createElement('canvas');c.width=420;c.height=64;const g=c.getContext('2d');g.fillStyle='#a8a39a';g.font='30px "Noto Sans KR", sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,210,32);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false,sizeAttenuation:false}));sp.scale.set(0.3,0.046,1);scene.add(sp);return sp;}
 let lSrc=null;const lPap=label('A4 종이'),lWall=label('벽');lWall.position.set(0,-WALL/2-0.15,0);
@@ -136,11 +139,11 @@ const rays=[0,1].map(()=>{const g=new THREE.BufferGeometry();g.setAttribute('pos
 function place(half){const s=S[st.src];const d=st.d;XS=s.far?-(d+s.G):-(d+s.L);const sh=srcHalf();srcObj.position.x=XS;srcObj.scale.set(sh,sh,1);if(sunDot)sunDot.position.set(XS,0,0);lSrc.position.set(XS,-Math.max(sh,0.05)-0.15,0);paper.position.x=-d;pEdge.position.x=-d;lPap.position.set(-d,-0.2,0);patch.scale.set(2*half,2*half,1);
 const land=(s.W/2)*(d/s.L);[[sh,-land],[-sh,land]].forEach((p,i)=>{const a=rays[i].geometry.attributes.position.array;a.set([XS,p[0],0,-d,0,0,-0.0002,p[1],0]);rays[i].geometry.attributes.position.needsUpdate=true;});}
 function setView(){const d=st.d;if(st.view==='obl'){cam.position.set(-1.2,3.4,8.6);ctl.target.set(-3.4,0,0);}else if(st.view==='top'){cam.position.set(-3.4,12,0.01);ctl.target.set(-3.4,0,0);}else if(st.view==='paper'){const r=Math.max(0.05,18*st.a);cam.position.set(-d-0.7*r,0.3*r,0.65*r);ctl.target.set(-d,0,0);}else{const r=Math.max(0.03,5*HALF);cam.position.set(-Math.min(0.8*r,d*0.9+0.01),0.25*r,0.6*r);ctl.target.set(0,0,0);}ctl.update();render();}
-function drawFront(){const half=HALF;const frameHalf=Math.min(1.2,1.15*extOf(DMAX));fctx.setTransform(dpr,0,0,dpr,0,0);fctx.fillStyle='#000';fctx.fillRect(0,0,FW,FW);const sz=FW*half/frameHalf*st.zoom;fctx.imageSmoothingEnabled=true;fctx.drawImage(wc,(FW-sz)/2,(FW-sz)/2,sz,sz);fctx.strokeStyle='#2c2b2f';fctx.lineWidth=1;fctx.strokeRect(0.5,0.5,FW-1,FW-1);
+function drawFront(){const half=HALF;const frameHalf=Math.min(1.2,1.15*extOf(DMAX));fctx.setTransform(dpr,0,0,dpr,0,0);fctx.fillStyle='#000';fctx.fillRect(0,0,FW,FW);fctx.imageSmoothingEnabled=true;if(st.src==='land'){const fz=FW*1.2/frameHalf*st.zoom;fctx.drawImage(wc2,(FW-fz)/2,(FW-fz)/2,fz,fz);}const sz=FW*half/frameHalf*st.zoom;fctx.imageSmoothingEnabled=true;fctx.drawImage(wc,(FW-sz)/2,(FW-sz)/2,sz,sz);fctx.strokeStyle='#2c2b2f';fctx.lineWidth=1;fctx.strokeRect(0.5,0.5,FW-1,FW-1);
 const s=S[st.src];const b=s.W*st.d/s.L;const r=b/st.a;let ver;if(r>=3)ver='대상의 상이 구멍의 '+r.toFixed(1)+'배 → '+s.name+' 모양이 보임';else if(r<=1/3)ver='구멍이 대상의 상의 '+(1/r).toFixed(1)+'배 → 구멍 모양이 보임';else ver='크기가 비슷해 두 모양이 섞임';
 const pt=st.a*(s.L+st.d)/s.L+b;
-document.getElementById('ro').innerHTML='<div class="k">벽 정면 ('+st.zoom+'× 확대, 배율 고정)</div><div>구멍 크기: '+fmt(st.a)+'</div><div>대상의 상 크기: '+fmt(b)+'</div><div>벽의 빛 조각 크기: 약 '+fmt(pt)+'</div><div class="v">'+ver+'</div><div>그림 한 변: '+fmt(2*frameHalf/st.zoom)+' (종이를 옮겨도 고정)</div>';}
-function update(){const half=compute();HALF=half;wtex.needsUpdate=true;buildPaper();place(half);if(st.view==='paper'||st.view==='wall')setView();else render();drawFront();
+const isL=st.src==='land';document.getElementById('ro').innerHTML='<div class="k">벽 정면 ('+st.zoom+'× 확대, 배율 고정)</div><div>구멍 크기: '+fmt(st.a)+'</div><div>'+(isL?'풍경 속 24 m 폭이 맺히는 크기: ':'대상의 상 크기: ')+fmt(b)+'</div><div>'+(isL?'벽의 빛: 벽 전체 (풍경이 사방으로 이어짐)':'벽의 빛 조각 크기: 약 '+fmt(pt))+'</div><div class="v">'+ver+'</div><div>그림 한 변: '+fmt(2*frameHalf/st.zoom)+' (종이를 옮겨도 고정)</div>';}
+function update(){const half=compute(Math.min(1.15*extOf(st.d),1.2),wctx);HALF=half;if(st.src==='land'){compute(1.2,wctx2);wtex2.needsUpdate=true;full.visible=true;}else full.visible=false;wtex.needsUpdate=true;buildPaper();place(half);if(st.view==='paper'||st.view==='wall')setView();else render();drawFront();
 document.getElementById('hv').textContent=fmt(st.a);document.getElementById('dv').textContent=fmt(st.d);}
 let pend=false;function upd(){if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;update();});}
 function seg(id,fn){const el=document.getElementById(id);el.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{el.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');fn(b.dataset.v);}));}
